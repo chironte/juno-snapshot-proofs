@@ -44,7 +44,7 @@ It adds an opt-in, bounded `db.Snapshotter` ring buffer (`--rpc-storage-proof-wi
 
 - Default behavior is unchanged (`--rpc-storage-proof-window=0`).
 - Enable STRK20 compatibility explicitly with `--rpc-storage-proof-window=32`.
-- See [Historical `starknet_getStorageProof` Architecture & Operations](docs/storage-proof-snapshot-ring.md) and [CHANGELOG.md](CHANGELOG.md) for architecture, build, upgrade, rollback, and Sepolia benchmark details.
+- See [Historical `starknet_getStorageProof` Architecture & Operations](docs/storage-proof-snapshot-ring.md), [Benchmarks & Stability Validation](docs/benchmarks-sepolia-mainnet.md), and [CHANGELOG.md](CHANGELOG.md) for architecture, build, upgrade, rollback, and validation details.
 
 ## 📚 Documentation
 
