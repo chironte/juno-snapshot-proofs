@@ -2,9 +2,9 @@
 
 All notable changes in **Chironte Juno** (fork of [NethermindEth/juno](https://github.com/NethermindEth/juno)) are documented in this file.
 
-## [v0.17.1-chironte-snapshot-ring] - 2026-12-26
+## [v0.17.1-chironte.1] - 2026-12-26
 
-Based on upstream `NethermindEth/juno` `v0.17.1`.
+Based on upstream `NethermindEth/juno` `v0.17.1` (`v0.17.1-chironte-snapshot-ring`).
 
 ### Added
 - **`stateSnapshotRing` (`blockchain/statebackend/snapshot_ring.go`):** Bounded, thread-safe FIFO ring buffer of Pebble `db.Snapshot` views with atomic reference counting (`refs`, `retired`, `closed`) and a read-only `db.IndexedBatch` adapter (`readOnlySnapshotBatch`).

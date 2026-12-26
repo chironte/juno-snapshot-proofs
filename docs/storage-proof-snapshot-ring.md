@@ -161,3 +161,9 @@ Tested at `HEAD = 20226166`:
 - **Disk usage (`/var/lib/juno/sepolia`):** `30 GiB / 295 GiB` (no measurable bloat)
 - **STRK20 Prover Compatibility:** `starknet_transaction_prover` (`HEAD - 10`) successfully retrieved storage proofs and generated full STARK proofs without `code: 42`.
 - **Reproducible verification script:** `RPC_URL=http://127.0.0.1:6060 node scripts/verify-storage-proofs.mjs`
+
+## 7. Known Limitations
+
+1. **Post-Restart Warm-Up Window:** `stateSnapshotRing` is an in-memory ring buffer. After every node restart, the buffer starts empty and populates as new blocks are stored via `Store()`/`Finalise()`. At ~1.7s/block, `HEAD - 10` becomes available after ~17–20 seconds and the full 32-block window after ~55 seconds. Requests for heights stored prior to the restart return `code: 42`.
+2. **Pruned History Boundary:** Queries older than `--rpc-storage-proof-window` blocks continue to return JSON-RPC error `code: 42`.
+3. **RAM Comparison Caveat:** Observed post-upgrade RSS reductions relative to long-running upstream processes reflect both the restart (cold caches) and normal workload; multi-week comparisons should be evaluated on steady-state processes.

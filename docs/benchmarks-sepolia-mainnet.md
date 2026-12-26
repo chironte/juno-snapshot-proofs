@@ -23,7 +23,7 @@ All measurements below were collected on pruned Starknet nodes running `juno` `v
 | **Sepolia** | 8 GiB RAM, 295 GiB SSD | `--prune-mode=21600 --prune-min-age=120h` | `~1,010 MiB` (`4h 18m` uptime) | `0 kB` | `1,275 → 1,275 → 1,259` | ~1.78 s/block (0 lag) |
 | **Mainnet** | 4 vCPU, 4 GiB RAM, 216 GiB SSD | `--prune-mode=260000 --db-cache-size 1024` | `753.3 MiB` (`22m` uptime) | `0 kB` | `2,419` (steady) | ~1.67 s/block (0 lag) |
 
-*Note: On cgroup v2 (`systemd`), `MemoryCurrent` (`2.0G` steady / `2.4G` peak in Mainnet during burst) includes kernel page cache for SSTable reads; actual process `VmRSS` remained at `753.3 MiB` with zero swap.*
+*Note: On cgroup v2 (`systemd`), `memory.stat` confirms that Mainnet `memory.current` (`2.34 GiB` / `2.48 GiB` peak) is dominated by kernel page cache (`file = 1,437.6 MiB`) from SSTable reads, while actual anonymous process memory (`anon`) is `935.2 MiB` with `VmSwap = 0 kB` (`kernel = 27.6 MiB`, `slab = 25.0 MiB`). Lower RSS shortly after upgrade compared to multi-week upstream runs also reflects cache reset from the service restart rather than the patch alone.*
 
 ---
 
