@@ -152,8 +152,12 @@ Tested at `HEAD = 20226166`:
 - `HEAD - 31` (`20226135`): `OK` (`contracts_tree_root=0x46022e63...`)
 - `HEAD - 50` (`20226116`): `ERR code: 42` (*expected out-of-window behavior*)
 
-**Measured Resource Footprint & Latency on Sepolia:**
-- **Process RAM (`juno`):** `446.8 MiB` steady (`642.5 MiB` peak)
-- **`starknet_getStorageProof` latency (`HEAD - 10`):** `0.000983s` (< 1 ms)
+**Measured Resource Footprint, Benchmarks & Latency on Sepolia:**
+- **Process RAM (`juno`):** `446.8 MiB` initial → `~1.0 GiB` steady under load (`1.0 GiB` peak over 3.5+ hours)
+- **`starknet_getStorageProof` single-call latency (`HEAD - 10`):** `0.000983s` (< 1 ms)
+- **45s Concurrent Stress (24 workers, single-contract):** `154,613` requests (`3,435.8 req/s`), `0` HTTP/network errors, `p50=6.43 ms`, `p95=9.70 ms`, `p99=14.22 ms`, `0` leaked FDs (`1275 -> 1275`)
+- **20s STRK20 Representative Stress (16 workers, 2 contracts + `class_hashes` + 4 storage keys):** `51,827` requests (`43,190 OK`, `8,637` expected `code: 42` out-of-window, `0` unexpected errors), `p50=6.04 ms`, `p95=9.60 ms`, `p99=13.25 ms`
+- **Canonical Root Consistency (`HEAD-0`, `HEAD-10`, `HEAD-20`, `HEAD-30`):** `block_hash`, `contracts_tree_root`, `classes_tree_root`, and `state_root` matched `starknet_getStateUpdate` and `starknet_getBlockWithTxHashes` 100%
 - **Disk usage (`/var/lib/juno/sepolia`):** `30 GiB / 295 GiB` (no measurable bloat)
 - **STRK20 Prover Compatibility:** `starknet_transaction_prover` (`HEAD - 10`) successfully retrieved storage proofs and generated full STARK proofs without `code: 42`.
+- **Reproducible verification script:** `RPC_URL=http://127.0.0.1:6060 node scripts/verify-storage-proofs.mjs`
