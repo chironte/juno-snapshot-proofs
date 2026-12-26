@@ -114,6 +114,7 @@ type Config struct {
 	RPCMaxBlockScan         uint   `mapstructure:"rpc-max-block-scan"`
 	RPCCallMaxSteps         uint64 `mapstructure:"rpc-call-max-steps"`
 	RPCCallMaxGas           uint64 `mapstructure:"rpc-call-max-gas"`
+	RPCStorageProofWindow   uint64 `mapstructure:"rpc-storage-proof-window"`
 	ReadinessBlockTolerance uint   `mapstructure:"readiness-block-tolerance"`
 
 	SubmittedTransactionsCacheSize     uint          `mapstructure:"submitted-transactions-cache-size"`
@@ -311,6 +312,7 @@ func New(cfg *Config, version string, logLevel *log.Level) (*Node, error) {
 		opts,
 		blockchain.WithNewState(cfg.NewState),
 		blockchain.WithRetentionFloor(retentionFloor),
+		blockchain.WithStorageProofWindow(cfg.RPCStorageProofWindow),
 	)
 	if cfg.Prune {
 		opts = append(
@@ -424,7 +426,8 @@ func New(cfg *Config, version string, logLevel *log.Level) (*Node, error) {
 			WithCompiler(throttledCompiler).
 			WithMempool(mempool).
 			WithCallMaxSteps(cfg.RPCCallMaxSteps).
-			WithCallMaxGas(cfg.RPCCallMaxGas)
+			WithCallMaxGas(cfg.RPCCallMaxGas).
+			WithStorageProofWindow(cfg.RPCStorageProofWindow)
 		services = append(services, &seq)
 		if cfg.Prune {
 			prunerOpts := make([]pruner.Option, 0, 2)
@@ -609,7 +612,8 @@ func New(cfg *Config, version string, logLevel *log.Level) (*Node, error) {
 			WithSubmittedTransactionsCache(submittedTransactionsCache).
 			WithFilterLimit(cfg.RPCMaxBlockScan).
 			WithCallMaxSteps(cfg.RPCCallMaxSteps).
-			WithCallMaxGas(cfg.RPCCallMaxGas)
+			WithCallMaxGas(cfg.RPCCallMaxGas).
+			WithStorageProofWindow(cfg.RPCStorageProofWindow)
 
 		if !cfg.DisableReceivedTxnStream {
 			receivedTxFeed := feed.New[core.Transaction]()
@@ -842,6 +846,11 @@ func New(cfg *Config, version string, logLevel *log.Level) (*Node, error) {
 // Run will wait for all services to return before exiting.
 func (n *Node) Run(ctx context.Context) {
 	defer func() {
+		if n.blockchain != nil {
+			if closeErr := n.blockchain.Close(); closeErr != nil {
+				n.logger.Error("Error while closing the blockchain state backend", zap.Error(closeErr))
+			}
+		}
 		if closeErr := n.db.Close(); closeErr != nil {
 			n.logger.Error("Error while closing the DB", zap.Error(closeErr))
 		}

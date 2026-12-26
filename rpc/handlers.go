@@ -95,6 +95,12 @@ func (h *Handler) WithCallMaxGas(maxGas uint64) *Handler {
 	return h
 }
 
+func (h *Handler) WithStorageProofWindow(window uint64) *Handler {
+	h.rpcv9Handler.WithStorageProofWindow(window)
+	h.rpcv10Handler.WithStorageProofWindow(window)
+	return h
+}
+
 func (h *Handler) WithFeeder(feederClient feeder.Reader) *Handler {
 	h.rpcv9Handler.WithFeeder(feederClient)
 	h.rpcv10Handler.WithFeeder(feederClient)

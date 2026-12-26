@@ -126,6 +126,7 @@ type options struct {
 	stateVersion            bool
 	runningFilterInitialize core.RunningEventFilterInitializer
 	retentionFloor          *pruner.RetentionFloor
+	storageProofWindow      uint64
 }
 
 // Option is a functional option for configuring Blockchain options.
@@ -162,6 +163,14 @@ func WithRetentionFloor(floor *pruner.RetentionFloor) Option {
 	}
 }
 
+// WithStorageProofWindow sets the number of recent blocks retained via db.Snapshot
+// for historical starknet_getStorageProof queries in deprecatedStateBackend.
+func WithStorageProofWindow(window uint64) Option {
+	return func(o *options) {
+		o.storageProofWindow = window
+	}
+}
+
 func New(database db.KeyValueStore, network *networks.Network, opts ...Option) *Blockchain {
 	o := options{
 		listener:                &SelectiveListener{},
@@ -194,6 +203,7 @@ func New(database db.KeyValueStore, network *networks.Network, opts ...Option) *
 			network,
 			o.retentionFloor,
 			o.stateVersion,
+			o.storageProofWindow,
 		),
 	}
 }
@@ -206,6 +216,13 @@ func (b *Blockchain) Network() *networks.Network {
 func (b *Blockchain) Height() (uint64, error) {
 	b.listener.OnRead("Height")
 	return core.ChainHeightBucket.Get(b.database, struct{}{})
+}
+
+func (b *Blockchain) Close() error {
+	if c, ok := b.stateBackend.(interface{ Close() error }); ok {
+		return c.Close()
+	}
+	return nil
 }
 
 func (b *Blockchain) Head() (*core.Block, error) {

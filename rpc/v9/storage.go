@@ -77,31 +77,29 @@ func (h *Handler) StorageProof(
 		return nil, rpccore.ErrInternal.CloneWithData(err)
 	}
 
-	// We do not support historical storage proofs for now
-	// Ensure that the block requested is the head block
-	if rpcErr := h.isBlockSupported(id, chainHeight); rpcErr != nil {
+	resolvedBlockNumber, rpcErr := h.isBlockSupported(id, chainHeight)
+	if rpcErr != nil {
 		return nil, rpcErr
 	}
 
 	// Do a sanity check and remove duplicates from the inputs
 	classes = utils.Set(classes)
 	contracts = utils.Set(contracts)
-	rpcErr := validateStorageKeys(storageKeys)
+	rpcErr = validateStorageKeys(storageKeys)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
 
-	// TODO(infrmtcs): This is still a half baked solution because we're using another transaction to get the block number.
-	// We don't use the head query directly to avoid race condition where there is a new incoming block.
-	// Currently it's still working because we don't have revert yet.
-	// We should figure out a way to merge the two transactions.
-	header, err := h.bcReader.BlockHeaderByNumber(chainHeight)
+	header, err := h.bcReader.BlockHeaderByNumber(resolvedBlockNumber)
 	if err != nil {
 		return nil, rpccore.ErrInternal.CloneWithData(err)
 	}
 
-	state, closer, err := h.bcReader.TrieStateAtBlockNumber(chainHeight)
+	state, closer, err := h.bcReader.TrieStateAtBlockNumber(resolvedBlockNumber)
 	if err != nil {
+		if errors.Is(err, db.ErrKeyNotFound) {
+			return nil, rpccore.ErrStorageProofNotSupported
+		}
 		return nil, rpccore.ErrInternal.CloneWithData(err)
 	}
 	defer h.callAndLogErr(closer, "Error closing state reader in getStorageProof")
@@ -169,37 +167,41 @@ func validateStorageKeys(storageKeys []StorageKeys) *jsonrpc.Error {
 
 // isBlockSupported checks if the block ID requested is supported for storage proofs
 // Currently returns true only if the block ID requested matches the head block
-func (h *Handler) isBlockSupported(blockID *BlockID, chainHeight uint64) *jsonrpc.Error {
+func (h *Handler) isBlockSupported(blockID *BlockID, chainHeight uint64) (uint64, *jsonrpc.Error) {
 	var blockNumber uint64
 	switch {
 	case blockID.IsLatest():
-		return nil
+		return chainHeight, nil
 	case blockID.IsPreConfirmed():
-		return rpccore.ErrCallOnPreConfirmed
+		return 0, rpccore.ErrCallOnPreConfirmed
 	case blockID.IsHash():
 		num, err := h.bcReader.BlockNumberByHash(blockID.Hash())
 		if err != nil {
 			if errors.Is(err, db.ErrKeyNotFound) {
-				return rpccore.ErrBlockNotFound
+				return 0, rpccore.ErrBlockNotFound
 			}
-			return rpccore.ErrInternal.CloneWithData(err)
+			return 0, rpccore.ErrInternal.CloneWithData(err)
 		}
 		blockNumber = num
 	case blockID.IsNumber():
 		blockNumber = blockID.Number()
 	case blockID.IsL1Accepted():
-		return rpccore.ErrStorageProofNotSupported
+		return 0, rpccore.ErrStorageProofNotSupported
 	default:
 		panic(fmt.Sprintf("invalid block id type %d", blockID.Type()))
 	}
 
-	switch {
-	case blockNumber < chainHeight:
-		return rpccore.ErrStorageProofNotSupported
-	case blockNumber > chainHeight:
-		return rpccore.ErrBlockNotFound
+	if blockNumber > chainHeight {
+		return 0, rpccore.ErrBlockNotFound
 	}
-	return nil
+	window := h.storageProofWindow
+	if window == 0 {
+		window = 1
+	}
+	if chainHeight-blockNumber >= window {
+		return 0, rpccore.ErrStorageProofNotSupported
+	}
+	return blockNumber, nil
 }
 
 func getClassProof(trieReader core.TrieReader, classes []felt.ClassHash) ([]*HashToNode, error) {

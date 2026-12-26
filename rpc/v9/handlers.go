@@ -48,9 +48,10 @@ type Handler struct {
 	// Sharing the trace cache's LRU policy would allow eviction before the submission TTL expires.
 	submittedTransactionsCache *rpccore.TransactionCache
 
-	filterLimit  uint
-	callMaxSteps uint64
-	callMaxGas   uint64
+	filterLimit        uint
+	callMaxSteps       uint64
+	callMaxGas         uint64
+	storageProofWindow uint64
 
 	l1Client rpccore.L1Client
 
@@ -120,6 +121,11 @@ func (h *Handler) WithCallMaxSteps(maxSteps uint64) *Handler {
 
 func (h *Handler) WithCallMaxGas(maxGas uint64) *Handler {
 	h.callMaxGas = maxGas
+	return h
+}
+
+func (h *Handler) WithStorageProofWindow(window uint64) *Handler {
+	h.storageProofWindow = window
 	return h
 }
 

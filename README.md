@@ -36,6 +36,16 @@
   <b>Juno</b> is a golang <a href="https://starknet.io/">Starknet</a> node implementation by <a href="https://nethermind.io/">Nethermind</a> with the aim of decentralising Starknet.
 </p>
 
+## ⚡ Chironte Juno (`v0.17.1` — STRK20 Snapshot Ring Edition)
+
+This repository (`chironte/juno-snapshot-proofs`) is maintained by **Chironte Labs** as an open-source fork of [NethermindEth/juno](https://github.com/NethermindEth/juno) `v0.17.1`, preserving all upstream functionality, credits, and Apache-2.0 licensing.
+
+It adds an opt-in, bounded `db.Snapshotter` ring buffer (`--rpc-storage-proof-window=32`) so pruned, low-resource nodes running `deprecatedStateBackend` (e.g., `--prune-mode=21600 --prune-min-age=120h`) can serve historical `starknet_getStorageProof` queries for **`currentBlock - 10`** required by **STRK20** ZK provers without resyncing or disabling pruning.
+
+- Default behavior is unchanged (`--rpc-storage-proof-window=0`).
+- Enable STRK20 compatibility explicitly with `--rpc-storage-proof-window=32`.
+- See [Historical `starknet_getStorageProof` Architecture & Operations](docs/storage-proof-snapshot-ring.md) and [CHANGELOG.md](CHANGELOG.md) for architecture, build, upgrade, rollback, and Sepolia benchmark details.
+
 ## 📚 Documentation
 
 To know everything there is to know on how to interact with Juno, please check out the [documentation](https://juno.nethermind.io/).

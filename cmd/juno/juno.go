@@ -85,6 +85,7 @@ const (
 	maxVMQueueF                         = "max-vm-queue"
 	remoteDBF                           = "remote-db"
 	rpcMaxBlockScanF                    = "rpc-max-block-scan"
+	rpcStorageProofWindowF              = "rpc-storage-proof-window"
 	dbCacheSizeF                        = "db-cache-size"
 	dbMaxHandlesF                       = "db-max-handles"
 	gwAPIKeyF                           = "gw-api-key" //nolint: gosec
@@ -164,6 +165,7 @@ const (
 	defaultGRPCPort                           = 6064
 	defaultRemoteDB                           = ""
 	defaultRPCMaxBlockScan                    = math.MaxUint
+	defaultRPCStorageProofWindow              = uint64(0)
 	defaultCacheSizeMb                        = 1024
 	defaultDBMaxHandlesFloor                  = 1024
 	defaultDBMaxHandlesCeiling                = 1_048_576
@@ -576,6 +578,7 @@ func NewCmd(config *node.Config, run func(*cobra.Command, []string) error) *cobr
 	junoCmd.Flags().Uint16(httpPortF, defaultHTTPPort, httpPortUsage)
 	junoCmd.Flags().Bool(corsEnableF, defaultCorsEnable, corsEnableUsage)
 	junoCmd.Flags().Uint(rpcMaxBlockScanF, defaultRPCMaxBlockScan, rpcMaxBlockScanUsage)
+	junoCmd.Flags().Uint64(rpcStorageProofWindowF, defaultRPCStorageProofWindow, "Number of recent blocks retained via db.Snapshot for historical starknet_getStorageProof queries (0 = upstream default, 32 recommended for STRK20).")
 	junoCmd.Flags().Uint(callMaxStepsF, defaultCallMaxSteps, callMaxStepsUsage)
 	junoCmd.Flags().Uint(callMaxGasF, defaultCallMaxGas, callMaxGasUsage)
 	junoCmd.Flags().Duration(rpcRequestTimeoutF, defaultRPCRequestTimeout, rpcRequestTimeoutUsage)
@@ -616,6 +619,7 @@ func NewCmd(config *node.Config, run func(*cobra.Command, []string) error) *cobr
 		httpPortF,
 		corsEnableF,
 		rpcMaxBlockScanF,
+		rpcStorageProofWindowF,
 		callMaxStepsF,
 		callMaxGasF,
 		rpcRequestTimeoutF,

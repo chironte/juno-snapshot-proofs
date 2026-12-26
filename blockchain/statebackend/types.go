@@ -69,6 +69,7 @@ func New(
 	network *networks.Network,
 	retentionFloor *pruner.RetentionFloor,
 	stateVersion bool,
+	storageProofWindow ...uint64,
 ) StateBackend {
 	base := baseState{
 		database:       database,
@@ -85,5 +86,13 @@ func New(
 		}
 	}
 
-	return &deprecatedStateBackend{baseState: base}
+	var window uint64
+	if len(storageProofWindow) > 0 {
+		window = storageProofWindow[0]
+	}
+
+	return &deprecatedStateBackend{
+		baseState:    base,
+		snapshotRing: newStateSnapshotRing(window),
+	}
 }

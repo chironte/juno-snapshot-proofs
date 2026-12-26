@@ -14,6 +14,7 @@ import (
 
 type deprecatedStateBackend struct {
 	baseState
+	snapshotRing *stateSnapshotRing
 }
 
 func (b *deprecatedStateBackend) HeadState() (core.StateReader, StateCloser, error) {
@@ -84,13 +85,18 @@ func (b *deprecatedStateBackend) TrieStateAtBlockNumber(
 	txn := b.database.NewIndexedBatch()
 	height, err := core.ChainHeightBucket.Get(txn, struct{}{})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, errors.Join(err, txn.Close())
 	}
-	if height != blockNumber {
-		return nil, nil, db.ErrKeyNotFound
+	if height == blockNumber {
+		return deprecatedstate.New(txn), txn.Close, nil
+	}
+	_ = txn.Close()
+
+	if snap, closer, ok := b.snapshotRing.Acquire(blockNumber); ok {
+		return deprecatedstate.New(newReadOnlySnapshotBatch(snap)), closer, nil
 	}
 
-	return deprecatedstate.New(txn), NoopStateCloser, nil
+	return nil, nil, db.ErrKeyNotFound
 }
 
 func (b *deprecatedStateBackend) Store(
@@ -101,7 +107,7 @@ func (b *deprecatedStateBackend) Store(
 	eventsBloom *bloom.BloomFilter,
 ) error {
 	//nolint:staticcheck,nolintlint // used by old state
-	return b.database.Update(func(txn db.IndexedBatch) error {
+	err := b.database.Update(func(txn db.IndexedBatch) error {
 		if err := verifyBlockSuccession(txn, block); err != nil {
 			return err
 		}
@@ -130,15 +136,22 @@ func (b *deprecatedStateBackend) Store(
 
 		return b.runningFilter.InsertWithBatch(txn, eventsBloom, block.Number)
 	})
+	if err != nil {
+		return err
+	}
+	b.snapshotRing.Capture(block.Number, b.database)
+	return nil
 }
 
 func (b *deprecatedStateBackend) RevertHead() error {
+	var revertedBlock uint64
 	//nolint:staticcheck,nolintlint // used by old state
-	return b.database.Update(func(txn db.IndexedBatch) error {
+	err := b.database.Update(func(txn db.IndexedBatch) error {
 		blockNumber, err := core.ChainHeightBucket.Get(txn, struct{}{})
 		if err != nil {
 			return err
 		}
+		revertedBlock = blockNumber
 
 		stateUpdate, err := core.StateUpdatesByBlockNumberBucket.Get(txn, blockNumber)
 		if err != nil {
@@ -160,6 +173,11 @@ func (b *deprecatedStateBackend) RevertHead() error {
 
 		return b.runningFilter.OnReorgWithBatch(txn)
 	})
+	if err != nil {
+		return err
+	}
+	b.snapshotRing.RetireFrom(revertedBlock)
+	return nil
 }
 
 func (b *deprecatedStateBackend) GetReverseStateDiff() (core.StateDiff, error) {
@@ -234,7 +252,7 @@ func (b *deprecatedStateBackend) Finalise(
 	eventsBloom *bloom.BloomFilter,
 ) error {
 	//nolint:staticcheck,nolintlint // used by old state
-	return b.database.Update(func(txn db.IndexedBatch) error {
+	err := b.database.Update(func(txn db.IndexedBatch) error {
 		err := updateStateRoots(deprecatedstate.New(txn), block, stateUpdate, newClasses)
 		if err != nil {
 			return err
@@ -267,6 +285,11 @@ func (b *deprecatedStateBackend) Finalise(
 
 		return b.runningFilter.InsertWithBatch(txn, eventsBloom, block.Number)
 	})
+	if err != nil {
+		return err
+	}
+	b.snapshotRing.Capture(block.Number, b.database)
+	return nil
 }
 
 func (b *deprecatedStateBackend) VerifyBlockHash(
@@ -274,4 +297,8 @@ func (b *deprecatedStateBackend) VerifyBlockHash(
 	stateDiff *core.StateDiff,
 ) (*core.BlockCommitments, error) {
 	return core.VerifyBlockHash(block, b.network, stateDiff, core.DeprecatedTrieBackend)
+}
+
+func (b *deprecatedStateBackend) Close() error {
+	return b.snapshotRing.Close()
 }
