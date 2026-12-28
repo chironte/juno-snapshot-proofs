@@ -1,6 +1,6 @@
 # Historical `starknet_getStorageProof` via `db.Snapshotter` Ring Buffer
 
-**Maintained by:** Chironte Labs (based on [NethermindEth/juno](https://github.com/NethermindEth/juno) `v0.17.1`, Apache-2.0 License)  
+**Maintained by:** Chironte (based on [NethermindEth/juno](https://github.com/NethermindEth/juno) `v0.17.1`, Apache-2.0 License)  
 **Target Use Case:** STRK20 privacy pool proving (`currentBlock - 10`) on pruned, low-resource Juno nodes without full archival state.
 
 ---

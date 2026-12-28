@@ -1,0 +1,27 @@
+Chironte Juno (chironte/juno-snapshot-proofs)
+Copyright 2026 Chironte
+
+This product is an independent fork of Nethermind Juno (v0.17.1),
+originally developed by Nethermind (https://nethermind.io/) and
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Modified and added files by Chironte:
+- blockchain/statebackend/snapshot_ring.go
+- blockchain/statebackend/snapshot_ring_test.go
+- blockchain/statebackend/deprecated.go
+- blockchain/statebackend/types.go
+- blockchain/blockchain.go
+- cmd/juno/juno.go
+- node/node.go
+- rpc/handlers.go
+- rpc/v9/handlers.go
+- rpc/v9/storage.go
+- rpc/v10/handlers.go
+- rpc/v10/storage.go
+- scripts/verify-storage-proofs.mjs
+- docs/storage-proof-snapshot-ring.md
+- docs/benchmarks-sepolia-mainnet.md
+- CHANGELOG.md
+- RELEASE_NOTES_v0.17.1-chironte.1.md
+- README.md
+- NOTICE

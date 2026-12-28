@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Copyright 2026 Chironte
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Reproducible verification & stress script for Chironte Juno historical
  * `starknet_getStorageProof` support.

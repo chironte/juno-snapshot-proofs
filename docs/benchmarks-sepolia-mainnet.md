@@ -1,8 +1,10 @@
-# Benchmarks & Stability Validation
+<!-- Copyright 2026 Chironte | SPDX-License-Identifier: Apache-2.0 -->
 
-All measurements below were collected on pruned Starknet nodes running `juno` `v0.17.1-chironte-snapshot-ring` with `--rpc-storage-proof-window=32` and existing databases (zero resync).
+# Benchmarks & 41+ Hour Stability Validation (`v0.17.1-chironte.1`)
 
-> **Note on methodology:** Internal hostnames, IPs, and API keys are omitted. Reproducible checks can be run against any local node using [`scripts/verify-storage-proofs.mjs`](../scripts/verify-storage-proofs.mjs).
+All measurements below were collected on pruned Starknet nodes running `juno` `v0.17.1-chironte.1` with `--rpc-storage-proof-window=32` and existing databases (zero resync).
+
+> **Methodology & Confidentiality:** Internal hostnames, IPs, and API keys are omitted. Continuous 5-minute sampling reads JSON-RPC (`starknet_blockNumber`, `starknet_getStorageProof` at `HEAD - 10`), systemd cgroup v2 (`MemoryCurrent`, `memory.stat`, `memory.swap.current`, `memory.events`), `/proc/pressure/memory` (`psi_some10`), and `/proc/<pid>/fd`. Reproducible load checks can be run locally via [`scripts/verify-storage-proofs.mjs`](../scripts/verify-storage-proofs.mjs).
 
 ---
 
@@ -16,20 +18,24 @@ All measurements below were collected on pruned Starknet nodes running `juno` `v
 
 ---
 
-## 2. Resource Footprint & Leak Checks
+## 2. Long-Term Monitoring: Pre-Release vs. Final `v0.17.1-chironte.1` (41+ Hours)
 
-| Environment | Hardware Profile | Prune Config | Process RSS (`VmRSS`) | Process Swap (`VmSwap`) | Open FDs (Pre → Post Stress) | Sync Rate |
+| Phase / Network | Samples (5m) | `HEAD-10` Proof OK | `MemoryCurrent` (min / max / last) | `anon` / `file` (page cache) | `swap` / `psi_some10` / `oom_kill` | Disk |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Sepolia** | 8 GiB RAM, 295 GiB SSD | `--prune-mode=21600 --prune-min-age=120h` | `~1,010 MiB` (`4h 18m` uptime) | `0 kB` | `1,275 → 1,275 → 1,259` | ~1.78 s/block (0 lag) |
-| **Mainnet** | 4 vCPU, 4 GiB RAM, 216 GiB SSD | `--prune-mode=260000 --db-cache-size 1024` | `753.3 MiB` (`22m` uptime) | `0 kB` | `2,419` (steady) | ~1.67 s/block (0 lag) |
+| **Sepolia** (pre-release build) | `42` | `42 / 42` (100%) | `878 / 1,353 / 1,215 MiB` | — | — | `30G / 295G` |
+| **Sepolia** (`v0.17.1-chironte.1`, 41h+) | `512` | **`512 / 512` (100%)** | `305 / 1,806 / 1,621 MiB` | `1,293 / 302 MiB` | `3 MiB` / `0.00` / `0` | `31G / 295G (11%)` |
+| **Mainnet** (pre-release build) | `17` | `17 / 17` (100%) | `1,478 / 2,739 / 2,739 MiB` | — | — | `111G / 216G` |
+| **Mainnet** (`v0.17.1-chironte.1`, 41h+) | `512` | **`511 / 512` (99.8%)*** | `209 / 3,906 / 3,494 MiB` | `1,434 / 1,949 MiB` | `6 MiB` / `0.00` / `0` | `112G / 216G (55%)` |
 
-*Note: On cgroup v2 (`systemd`), `memory.stat` confirms that Mainnet `memory.current` (`2.34 GiB` / `2.48 GiB` peak) is dominated by kernel page cache (`file = 1,437.6 MiB`) from SSTable reads, while actual anonymous process memory (`anon`) is `935.2 MiB` with `VmSwap = 0 kB` (`kernel = 27.6 MiB`, `slab = 25.0 MiB`). Lower RSS shortly after upgrade compared to multi-week upstream runs also reflects cache reset from the service restart rather than the patch alone.*
+*\*The single `ERR_42` sample on Mainnet occurred at `2026-12-26T20:05:01Z` — 1 second after service restart during the ~17–20s in-memory ring-buffer warm-up window. All 511 subsequent samples (41+ hours, +92,200 blocks) returned `OK`.*
+
+- **Open File Descriptors (`41h+`):** Sepolia `1,314`, Mainnet `2,467` (zero FD leaks, limit `65,535`).
+- **Sync Speed:** ~1.67–1.78 s/block, `0` lag behind head, `NO_CRITICAL_ERRORS_IN_JOURNAL`.
 
 ---
 
-## 3. Canonical Root Consistency
+## 3. Known Limitations & Measurement Caveats
 
-Verified on both Sepolia and Mainnet at `HEAD-0`, `HEAD-10`, `HEAD-20`, and `HEAD-30`:
-- `global_roots.block_hash` matched `starknet_getBlockWithTxHashes` and `starknet_getStateUpdate`.
-- `contracts_proof.nodes`, `classes_proof`, and `contracts_storage_proofs` returned complete Merkle paths.
-- `HEAD-50` returned standard JSON-RPC error `code: 42` (outside the 32-block snapshot window).
+1. **Post-Restart Warm-Up Window:** Because `stateSnapshotRing` is an in-memory ring buffer, `HEAD - 10` queries return `code: 42` for the first ~17–20 seconds after a restart until 10 new blocks are stored (~55 seconds for the full 32-block window).
+2. **Page Cache vs. Process Heap:** On cgroup v2 (`systemd`), `MemoryCurrent` includes kernel page cache (`file = 1,949 MiB` on Mainnet), which the kernel reclaims automatically under memory pressure (`psi_some10 = 0.00`, `oom_kill = 0`).
+3. **RAM Comparison Caveat:** Lower RSS immediately following a service restart relative to multi-week upstream uptime reflects both cache reset and normal workload.
