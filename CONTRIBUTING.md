@@ -1,46 +1,78 @@
-# Contributing to Juno
+<!-- Copyright 2026 Chironte | SPDX-License-Identifier: Apache-2.0 -->
 
-The Nethermind team maintains guidelines for contributing to the Nethermind repos. Check out our [docs page](https://docs.nethermind.io/) for more info about us.
+# Contributing to Chironte Juno (`chironte/juno-snapshot-proofs`)
 
-### Code of Conduct
+Thank you for your interest in contributing to **Chironte Juno** (`https://github.com/chironte/juno-snapshot-proofs`), a specialized fork of [NethermindEth/juno](https://github.com/NethermindEth/juno) `v0.17.1` maintained by **Chironte**.
 
-Have you read the [code of conduct](https://github.com/NethermindEth/juno/blob/main/CODE_OF_CONDUCT.md)?
+> **Affiliation Note:** Chironte Juno is an independent fork maintained by Chironte under the Apache License 2.0. Chironte does not represent Nethermind, and this repository is not an official Nethermind distribution. For upstream contribution guidelines, see [CONTRIBUTING.upstream.md](CONTRIBUTING.upstream.md).
 
-## Bug Reports and Feature Requests
+---
 
-Before you make your changes, check to see if an [issue](https://github.com/NethermindEth/juno/issues) exists already for the change you want to make.
+## Scope: Fork vs. Upstream Juno
 
-### Don't see your issue? Open one
+To keep diffs minimal and upstream rebases clean, contributions are routed by scope:
 
-If you spot something new, open an issue using a [template](https://github.com/NethermindEth/juno/issues/new/choose). We'll use the issue to have a conversation about the problem you want to fix.
+- **Submit to this repository (`chironte/juno-snapshot-proofs`):**
+  - Bug fixes, tests, benchmarks, or documentation related to `stateSnapshotRing`, `readOnlySnapshotBatch`, `--rpc-storage-proof-window`, snapshot lifecycle (`Capture`, `Acquire`, `RetireFrom`, `Close`), and `rpc/v9` / `rpc/v10` historical `starknet_getStorageProof` handling.
+- **Submit to upstream Juno (`NethermindEth/juno`):**
+  - General Starknet node features, sync, consensus, Cairo VM, P2P, pruning engine changes, or RPC methods unrelated to the snapshot ring buffer should be proposed directly at [NethermindEth/juno](https://github.com/NethermindEth/juno).
 
-### Open a Pull Request
+---
 
-When you're done making changes and you'd like to propose them for review, use the pull request template to open your PR (pull request).
+## Reporting Bugs
 
-Please do not open more than one PR at a time as stated below.
+Before opening a new issue, check [existing issues](https://github.com/chironte/juno-snapshot-proofs/issues).
 
-### Do you intend to add a new feature or change an existing one?
+When opening a bug report at `https://github.com/chironte/juno-snapshot-proofs/issues/new`, please include:
 
-Suggest your change by opening an issue and starting a discussion.
+1. **Version / Commit:** output of `juno --version` or commit SHA.
+2. **Configuration:** relevant CLI flags (especially `--network`, `--rpc-storage-proof-window`, `--prune-mode`, `--prune-min-age`, and `--new-state` if set).
+3. **Environment:** OS, architecture, Go/Rust versions (if self-built).
+4. **Reproduction Steps & Logs:** exact JSON-RPC request/response or node journal logs (redact any API keys or private infrastructure details).
 
-## DOs and DON'Ts
+---
 
-Please do:
+## Pull Request Procedure
 
-* **DO** give priority to the current style of the project or file you're changing even if it diverges from the general guidelines.
-* **DO** include tests when adding new features. When fixing bugs, start with adding a test that highlights how the current behavior is broken.
-* **DO** especially follow our rules in the [Contributing](https://github.com/NethermindEth/juno/blob/main/CODE_OF_CONDUCT.md#contributing) section of our code of conduct.
+1. **Discuss large changes first:** Open an issue before investing time in structural changes or new flags.
+2. **Branch naming:** Use `kebab-case` with a descriptive prefix such as `fix/<name>`, `feat/<name>`, or `docs/<name>`.
+3. **Minimal, focused diffs:** Keep changes scoped to the issue. Do not modify `LICENSE`, `go.mod`, `go.sum`, `vm/rust/Cargo.toml`, or `vm/rust/Cargo.lock` unless strictly required and explained.
+4. **Tests required:** Include unit tests for bug fixes or behavioral changes in `blockchain/statebackend` or `rpc/v9`/`rpc/v10`.
+5. **Code review responsibility:** Only submit code you have reviewed and can explain line by line.
+6. **License compatibility:** All contributions are accepted under the **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
 
-Please do not:
+---
 
-* **DON'T** fill the issues and PR descriptions vaguely. The elements in the templates are there for a good reason. Help the team. 
-* **DON'T** surprise us with big pull requests. Instead, file an issue and start a discussion so we can agree on a direction before you invest a large amount of time.
-* **DON'T** open more than one pull request at a time, unless agreed beforehand with a maintainer.
-* **DON'T** submit code you haven't carefully reviewed and can't explain — whether you wrote it or an LLM did. You are responsible for every line in your PR.
+## Running Tests
 
-These guidelines exist to welcome contributors who want to learn and help the project, while keeping out low-effort submissions. Low-effort PRs drain the team's energy: each one takes rounds of back-and-forth to reach a mergeable state, pulling maintainers away from their own work. Maintainers may close such PRs without detailed review, and repeated violations may result in a block from the repository.
+### Unit Tests
 
-## Branch Naming
+Build the Cairo VM Rust dependency once, then run the unit tests for the snapshot ring and RPC storage proof packages:
 
-Branch names must follow the `kebab-case` pattern. When possible, use the `folder/<name>` structure — typically `feature/<name>` or `fix/<name>` — and reference the issue number if applicable.
+```bash
+# 1. Build Cairo VM Rust library
+make -C vm/rust all
+
+# 2. Run unit tests for modified packages
+go test -short ./blockchain/statebackend/... ./rpc/v10/... ./rpc/v9/...
+```
+
+To run the broader upstream test suite:
+
+```bash
+go test -short ./...
+```
+
+### Live / Local RPC Verification
+
+Against a running Juno node configured with `--rpc-storage-proof-window=32`:
+
+```bash
+RPC_URL=http://127.0.0.1:6060 node scripts/verify-storage-proofs.mjs
+```
+
+---
+
+## Code of Conduct
+
+Participation in this repository is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
