@@ -2,6 +2,11 @@
 
 # Chironte Juno (`v0.17.1-chironte.1`)
 
+[![Version](https://img.shields.io/github/v/tag/chironte/juno-snapshot-proofs?label=version)](https://github.com/chironte/juno-snapshot-proofs/releases)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Go Version](https://img.shields.io/badge/Go-1.27.0-00ADD8?logo=go)](go.mod)
+[![Juno Tests](https://github.com/chironte/juno-snapshot-proofs/actions/workflows/juno-test.yml/badge.svg)](https://github.com/chironte/juno-snapshot-proofs/actions/workflows/juno-test.yml)
+
 **Historical `starknet_getStorageProof` support on pruned Starknet nodes via a bounded `db.Snapshotter` ring buffer.**
 
 Chironte Juno (`chironte/juno-snapshot-proofs`) is a **specialized fork** of [NethermindEth/juno](https://github.com/NethermindEth/juno) `v0.17.1` maintained by Chironte under the Apache License 2.0. It is not a separate Starknet node implementation; it preserves upstream Juno's consensus, sync, database, and RPC behavior while adding an opt-in, in-memory snapshot ring buffer for recent historical storage proofs.
@@ -170,11 +175,13 @@ RPC_URL=http://127.0.0.1:6060 node scripts/verify-storage-proofs.mjs
 
 ### Concurrent Throughput & Latency (`starknet_getStorageProof`)
 
-| Network / Workload | Workers | Duration | Total Requests | Throughput | Unexpected / HTTP Errors | `p50` | `p95` | `p99` |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Sepolia** (single contract, local) | 24 | 45s | `154,613` | `3,435.8 req/s` | `0` HTTP | `6.43 ms` | `9.70 ms` | `14.22 ms` |
-| **Sepolia** (STRK20: 2 contracts + class + 4 keys) | 16 | 20s | `51,827` | `2,591.4 req/s` | `0` (`43,190 OK`, `8,637` `code: 42` out-of-window) | `6.04 ms` | `9.60 ms` | `13.25 ms` |
-| **Mainnet** (STRK20: 2 contracts + class + 4 keys, TLS proxy) | 8 | 10s | `17,733` | `1,773.3 req/s` | `0` (`14,778 OK`, `2,955` `code: 42` out-of-window) | `3.84 ms` | `8.87 ms` | `11.92 ms` |
+| Network / Workload | Workers | Duration | Total Requests | Successful Proofs (`OK`) | Out-of-Window (`code: 42`) | Unexpected / HTTP Errors | Throughput | `p50` | `p95` | `p99` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Sepolia** (single contract, `HEAD - 10`, local) | 24 | 45s | `154,613` | —* | —* | `0` HTTP | `3,435.8 req/s` | `6.43 ms` | `9.70 ms` | `14.22 ms` |
+| **Sepolia** (STRK20: 2 contracts + class + 4 keys) | 16 | 20s | `51,827` | **`43,190`** (83.3%) | `8,637` | `0` | `2,591.4 req/s` | `6.04 ms` | `9.60 ms` | `13.25 ms` |
+| **Mainnet** (STRK20: 2 contracts + class + 4 keys, TLS proxy) | 8 | 10s | `17,733` | **`14,778`** (83.3%) | `2,955` | `0` | `1,773.3 req/s` | `3.84 ms` | `8.87 ms` | `11.92 ms` |
+
+*\*The 45s single-contract run targeted `HEAD - 10` inside the 32-block window and logged total requests and `0` HTTP errors without a separate JSON-RPC `code: 42` counter. The two STRK20 workloads intentionally mixed in-window and out-of-window block heights (~5:1 ratio) to validate both proof generation and boundary enforcement.*
 
 ### 41+ Hour Stability Monitoring (`v0.17.1-chironte.1`, `--rpc-storage-proof-window=32`)
 

@@ -10,11 +10,13 @@ All measurements below were collected on pruned Starknet nodes running `juno` `v
 
 ## 1. Concurrent Throughput & Latency (`starknet_getStorageProof`)
 
-| Network / Workload | Workers | Duration | Total Requests | Throughput | Unexpected / HTTP Errors | `p50` | `p95` | `p99` |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Sepolia** (single contract, local) | 24 | 45s | `154,613` | `3,435.8 req/s` | `0` HTTP | `6.43 ms` | `9.70 ms` | `14.22 ms` |
-| **Sepolia** (STRK20: 2 contracts + class + 4 keys) | 16 | 20s | `51,827` | `2,591.4 req/s` | `0` (`43,190 OK`, `8,637` `code: 42` out-of-window) | `6.04 ms` | `9.60 ms` | `13.25 ms` |
-| **Mainnet** (STRK20: 2 contracts + class + 4 keys, TLS proxy) | 8 | 10s | `17,733` | `1,773.3 req/s` | `0` (`14,778 OK`, `2,955` `code: 42` out-of-window) | `3.84 ms` | `8.87 ms` | `11.92 ms` |
+| Network / Workload | Workers | Duration | Total Requests | Successful Proofs (`OK`) | Out-of-Window (`code: 42`) | Unexpected / HTTP Errors | Throughput | `p50` | `p95` | `p99` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Sepolia** (single contract, `HEAD - 10`, local) | 24 | 45s | `154,613` | —* | —* | `0` HTTP | `3,435.8 req/s` | `6.43 ms` | `9.70 ms` | `14.22 ms` |
+| **Sepolia** (STRK20: 2 contracts + class + 4 keys) | 16 | 20s | `51,827` | **`43,190`** (83.3%) | `8,637` | `0` | `2,591.4 req/s` | `6.04 ms` | `9.60 ms` | `13.25 ms` |
+| **Mainnet** (STRK20: 2 contracts + class + 4 keys, TLS proxy) | 8 | 10s | `17,733` | **`14,778`** (83.3%) | `2,955` | `0` | `1,773.3 req/s` | `3.84 ms` | `8.87 ms` | `11.92 ms` |
+
+*\*The 45s single-contract run targeted `HEAD - 10` inside the 32-block window and recorded total requests and `0` HTTP errors without a separate JSON-RPC `code: 42` breakdown.*
 
 ---
 
