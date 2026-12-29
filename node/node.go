@@ -845,16 +845,7 @@ func New(cfg *Config, version string, logLevel *log.Level) (*Node, error) {
 // All the services blocking and any errors returned by service run function is logged.
 // Run will wait for all services to return before exiting.
 func (n *Node) Run(ctx context.Context) {
-	defer func() {
-		if n.blockchain != nil {
-			if closeErr := n.blockchain.Close(); closeErr != nil {
-				n.logger.Error("Error while closing the blockchain state backend", zap.Error(closeErr))
-			}
-		}
-		if closeErr := n.db.Close(); closeErr != nil {
-			n.logger.Error("Error while closing the DB", zap.Error(closeErr))
-		}
-	}()
+	defer n.closeStorage()
 
 	if n.rpcSyncClient != nil {
 		defer n.rpcSyncClient.Close()
@@ -961,4 +952,15 @@ func (n *Node) StartService(
 
 func (n *Node) Config() Config {
 	return *n.cfg
+}
+
+func (n *Node) closeStorage() {
+	if n.blockchain != nil {
+		if closeErr := n.blockchain.Close(); closeErr != nil {
+			n.logger.Error("Error while closing the blockchain state backend", zap.Error(closeErr))
+		}
+	}
+	if closeErr := n.db.Close(); closeErr != nil {
+		n.logger.Error("Error while closing the DB", zap.Error(closeErr))
+	}
 }

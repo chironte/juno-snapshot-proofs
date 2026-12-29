@@ -39,7 +39,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Install JFrog CLI
-        if: github.ref == 'refs/heads/main'
+        if: github.repository == 'NethermindEth/juno' && github.ref == 'refs/heads/main'
         id: jfrog
         uses: jfrog/setup-jfrog-cli@4c2f06da03095113100534a16d58d8a252680949 # v5.3.5
         env:
@@ -48,7 +48,7 @@ jobs:
           oidc-provider-name: github-nethermindeth
 
       - name: Login to registry with OIDC
-        if: github.ref == 'refs/heads/main'
+        if: github.repository == 'NethermindEth/juno' && github.ref == 'refs/heads/main'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ${{ env.DOCKER_REGISTRY }}
@@ -65,4 +65,4 @@ jobs:
             ${{ env.DOCKER_REGISTRY }}/${{ env.BENCHMARK_IMAGE_REPOSITORY }}:sha-${{ github.sha }}
           cache-from: type=gha,scope=rpc-benchmark
           cache-to: type=gha,mode=max,scope=rpc-benchmark
-          push: ${{ github.ref == 'refs/heads/main' }}
+          push: ${{ github.repository == 'NethermindEth/juno' && github.ref == 'refs/heads/main' }}

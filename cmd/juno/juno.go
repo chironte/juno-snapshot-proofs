@@ -275,7 +275,9 @@ const (
 	maxVMsUsage          = "Maximum number for VM instances to be used for RPC calls concurrently"
 	maxVMQueueUsage      = "Maximum number for requests to queue after reaching max-vms before starting to reject incoming requests"
 	remoteDBUsage        = "gRPC URL of a remote Juno node"
-	rpcMaxBlockScanUsage = "Maximum number of blocks scanned in single starknet_getEvents call"
+	rpcMaxBlockScanUsage       = "Maximum number of blocks scanned in single starknet_getEvents call"
+	rpcStorageProofWindowUsage = "Number of recent blocks retained via db.Snapshot for historical " +
+		"starknet_getStorageProof queries (0 = upstream default, 32 recommended for STRK20)."
 	dbCacheSizeUsage     = "Determines the amount of memory (in megabytes) allocated for caching data in the database."
 	dbMaxHandlesUsage    = "A soft limit on the number of open files that can be used by the DB. " +
 		"When not set, defaults to half of the process fd limit (min 1024, max 1048576)"
@@ -578,7 +580,7 @@ func NewCmd(config *node.Config, run func(*cobra.Command, []string) error) *cobr
 	junoCmd.Flags().Uint16(httpPortF, defaultHTTPPort, httpPortUsage)
 	junoCmd.Flags().Bool(corsEnableF, defaultCorsEnable, corsEnableUsage)
 	junoCmd.Flags().Uint(rpcMaxBlockScanF, defaultRPCMaxBlockScan, rpcMaxBlockScanUsage)
-	junoCmd.Flags().Uint64(rpcStorageProofWindowF, defaultRPCStorageProofWindow, "Number of recent blocks retained via db.Snapshot for historical starknet_getStorageProof queries (0 = upstream default, 32 recommended for STRK20).")
+	junoCmd.Flags().Uint64(rpcStorageProofWindowF, defaultRPCStorageProofWindow, rpcStorageProofWindowUsage)
 	junoCmd.Flags().Uint(callMaxStepsF, defaultCallMaxSteps, callMaxStepsUsage)
 	junoCmd.Flags().Uint(callMaxGasF, defaultCallMaxGas, callMaxGasUsage)
 	junoCmd.Flags().Duration(rpcRequestTimeoutF, defaultRPCRequestTimeout, rpcRequestTimeoutUsage)
